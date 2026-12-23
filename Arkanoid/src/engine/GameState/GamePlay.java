@@ -408,15 +408,15 @@ public class GamePlay extends GameState implements entity.BallProvider {
                 int px = brick.getX() + brick.getWidth()  / 2 - 12;
                 int py = brick.getY() + brick.getHeight() / 2 - 12;
 
-                double dropChance = 0.4; // 40% có power-up
-                double commonChance = 0.4; // 10% cho power-up chung (Expand/DoubleBall)
+                double dropChance = 0.5; // 40% có power-up
+                double commonChance = 0.3; // 10% cho power-up chung (Expand/DoubleBall)
                 double fireBuff = 0.6, leafBuff = 0.7, soilBuff = 0.7, iceBuff = 0.5;
 
                 if (Math.random() < dropChance) {
                     // Có rơi power-up
                     if (Math.random() < commonChance) {
                         // Power-up chung (mọi gạch)
-                        powerUps.add(Math.random() < 0.2
+                        powerUps.add(Math.random() < 0.3
                                 ? new ExpandPaddle(px, py, 24, 24,loadImage.getExpand())
                                 : new DoubleBall(px, py, 24, 24,loadImage.getDball()));
                     } else {
@@ -425,11 +425,11 @@ public class GamePlay extends GameState implements entity.BallProvider {
                         if (brick instanceof FireBrick) {
                             powerUps.add(r < fireBuff
                                     ? new FireBall(px, py, 24, 24, 12000, "Fire",loadImage.getFirep())
-                                    : new FastBall(px, py, 24, 24, 5000, "Fire",loadImage.getFirep()));
+                                    : new FastBall(px, py, 24, 24, 4000, "Fire",loadImage.getFirep()));
                         } else if (brick instanceof LeafBrick) {
                             powerUps.add(r < leafBuff
                                     ? new LeafBall(px, py, 24, 24, 12000, "Leaf",loadImage.getPlantp())
-                                    : new StunPaddle(px, py, 24, 24, 2000, "Leaf",loadImage.getPlantp()));
+                                    : new StunPaddle(px, py, 24, 24, 1000, "Leaf",loadImage.getPlantp()));
                         } else if (brick instanceof SoilBrick) {
                             powerUps.add(r < soilBuff
                                     ? new SoilBall(px, py, 24, 24, 10000, "Soil",loadImage.getEarthp())

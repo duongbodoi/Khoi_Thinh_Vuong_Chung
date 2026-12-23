@@ -89,13 +89,13 @@ public class Ball extends MovableObject {
                     && varxL < varyB
                     && dx > 0) {
                 dx *= -1;
-                x -= (int)varxL+10;
+                x -= (int)varxL;
             } else if (varxR < varxL
                     && varxR < varyT
                     && varxR < varyB
                     && dx < 0) {
                 dx *= -1;
-                x += (int)varxR+10;
+                x += (int)varxR;
             } else if (varyT < varyB
                     && varyT < varxL
                     && varyT < varxR
@@ -107,7 +107,7 @@ public class Ball extends MovableObject {
                     && varyB < varxR
                     && dy < 0) {
                 dy *= -1;
-                y += (int)varyB+10;
+                y += (int)varyB;
             }
 
         }

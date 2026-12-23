@@ -5,6 +5,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import powerup.PowerUp;
+import powerup.Type;
 
 public class ExpandPaddle extends PowerUp {
 
@@ -13,6 +14,7 @@ public class ExpandPaddle extends PowerUp {
 
     public ExpandPaddle(int x, int y, int width, int height, Image image) {
         super(x, y, width, height, 5000, "E",image); // thời gian 30s, loại E
+        powerUpType= Type.BUFF;
     }
 
     @Override

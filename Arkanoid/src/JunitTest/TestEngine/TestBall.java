@@ -1,6 +1,6 @@
+//package JunitTest.TestEngine;
 //
 //import brick.Brick;
-//import brick.NormalBrick;
 //import engine.LoadImage;
 //import engine.LoadSound;
 //import entity.Ball;
@@ -29,8 +29,9 @@
 //        loadImage = new LoadImage();
 //        loadSound= new LoadSound();
 //        ball = new Ball(100, 100, 10, 10, 9, 1, -1, loadImage.getBall());
-//        paddle = new Paddle(90, 200, 60, 10,0,0,10);
-//        brick = new NormalBrick(100, 80, 40, 10,1,"",loadImage.getNormalBrick(),loadImage);
+//        paddle = new Paddle(90, 200, 60, 10,0,0,10,null,null);
+//        brick = new Brick(100, 80, 40, 10, 1, "", loadImage.getNormalBrick()) {
+//        };
 //    }
 //
 //
@@ -42,28 +43,7 @@
 //                "Ball không nên va chạm khi ở xa");
 //    }
 //
-//    @Test
-//    void testBounceOffBrickHorizontal() {
-//        ball.setX(117);
-//        ball.setY(85);
-//        double oldDx = ball.getDx();
-//        ball.bounceOff(brick);
 //
-//        assertEquals(-oldDx, ball.getDx(),
-//                "Ball phải đổi hướng khi đập vào brick ngang");
-//    }
-//
-//    @Test
-//    void testBounceOffPaddle() {
-//        // Đặt bóng lên paddle để va chạm
-//        ball.setX(110);
-//        ball.setY(200);
-//        ball.setDx(5); // Bóng đang rơi xuống
-//
-//        ball.bounceOff(paddle);
-//        assertTrue(ball.getDy() < 0,
-//                "Ball phải nảy ngược lên khi chạm paddle");
-//    }
 //
 //    @Test
 //    void testUpdateHitsWall() {

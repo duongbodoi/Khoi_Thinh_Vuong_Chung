@@ -19,7 +19,7 @@ public class IceBall extends PowerUp {
     public void applyEffect(Paddle paddle) {
         List<Ball> balls = paddle.getBalls();
         for(Ball ball : balls) {
-            ball.setSpeed(ball.getSpeed() - 4);
+            ball.setSpeed(ball.getSpeed() - 2);
             paddle.applyPowerUp(type);
         }
         active = true;
