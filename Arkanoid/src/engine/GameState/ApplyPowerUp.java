@@ -99,15 +99,22 @@ public class ApplyPowerUp {
                     int newGridY = y + dy[i];
                     if (newGridX >= 0 && newGridX < numCols && newGridY >= 0 && newGridY < numRows) {
                         Brick near = bricks[newGridY][newGridX];
-                        if (near == null) {
-                            continue;
-                        }
-                        if(!(near instanceof UnbreakBrick)) {
-                            near.takeHit();
-                        }
-                        if(!visited.contains(near) && near instanceof FireBrick) {
+//                        if (near == null) {
+//                            continue;
+//                        }
+//                        if(!(near instanceof UnbreakBrick)) {
+//                            near.takeHit();
+//                        }
+//                        if(!visited.contains(near) && near instanceof FireBrick) {
+//                            visited.add(near);
+//                            q.add(near);
+//                        }
+                        if(near instanceof FireBrick && !visited.contains(near)) {
                             visited.add(near);
                             q.add(near);
+                        }
+                        if(near instanceof  SoilBrick || near instanceof LeafBrick || near instanceof IceBrick) {
+                            near.takeHit();
                         }
                     }
                 }

@@ -6,10 +6,12 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import powerup.PowerUp;
+import powerup.Type;
 
 public class DoubleBall extends PowerUp {
     public DoubleBall(int x, int y, int width, int height, Image image) {
         super(x, y, width, height, 15, "D",image);
+        powerUpType= Type.BUFF;
     }   
 
     @Override
