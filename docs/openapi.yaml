@@ -1,0 +1,726 @@
+openapi: 3.0.3
+info:
+  title: Arkanoid Backend API
+  version: 1.0.0
+  description: |
+    API cho tài khoản, ván chơi và bảng xếp hạng của game Arkanoid.
+
+    - Thời gian theo ISO 8601, múi giờ UTC.
+    - Danh tính người chơi lấy từ token, không nhận `userId` từ client.
+    - Lỗi trả về theo RFC 9457 (`application/problem+json`).
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Máy local
+
+tags:
+  - name: Auth
+    description: Đăng ký, đăng nhập
+  - name: Users
+    description: Thông tin của người chơi đang đăng nhập
+  - name: Maps
+    description: Map và bảng xếp hạng
+  - name: Game sessions
+    description: Ván chơi
+
+# Mặc định mọi endpoint đều cần đăng nhập.
+# Endpoint công khai thì ghi `security: []` để bỏ yêu cầu này.
+security:
+  - bearerAuth: []
+
+paths:
+  /users:
+    post:
+      security: []
+      tags: [Auth]
+      operationId: registerUser
+      summary: Đăng ký tài khoản (US-01)
+      description: Tạo người chơi mới. Mật khẩu được hash trước khi lưu và không bao giờ trả về.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Tạo người chơi thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '409':
+          description: Username đã có người dùng
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: Username này đã được sử dụng
+                code: USERNAME_TAKEN
+
+  /auth/tokens:
+    post:
+      security: []
+      tags: [Auth]
+      operationId: createToken
+      summary: Đăng nhập (US-02)
+      description: Chi tiết về token sẽ thiết kế kỹ ở chặng bảo mật.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          description: Sai username hoặc mật khẩu. Không nói rõ sai cái nào
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: Username hoặc mật khẩu không đúng
+                code: INVALID_CREDENTIALS
+
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: getMyProfile
+      summary: Xem hồ sơ của tôi (US-03)
+      responses:
+        '200':
+          description: Hồ sơ của người đang đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /users/me/game-sessions:
+    get:
+      tags: [Users]
+      operationId: listMyGameSessions
+      summary: Xem lịch sử ván chơi của tôi (US-07)
+      description: |
+        Chỉ gồm ván đã xong (BR-08), mới nhất trước.
+        Sắp theo `finishedAt` giảm dần, trùng thì `id` giảm dần.
+      parameters:
+        - name: mapId
+          in: query
+          description: Chỉ lấy ván của map này. Bỏ trống thì lấy tất cả
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          description: Số trang, bắt đầu từ 0
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          description: Số ván mỗi trang
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Một trang lịch sử
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSessionPage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /maps:
+    get:
+      tags: [Maps]
+      operationId: listMaps
+      summary: Xem danh sách map và trạng thái khóa (US-04)
+      description: Sắp theo `level` tăng dần. `unlocked` tính riêng cho người đang đăng nhập (BR-02).
+      responses:
+        '200':
+          description: Danh sách map
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GameMap'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /maps/{mapId}/leaderboard:
+    get:
+      security: []
+      tags: [Maps]
+      operationId: getLeaderboard
+      summary: Xem bảng xếp hạng của map (US-08)
+      description: |
+        Chỉ tính ván thắng, mỗi người một vị trí theo điểm cao nhất (BR-15, BR-16).
+        Bằng điểm thì ai đạt trước xếp trên (BR-17). Chưa có ai thắng thì `entries` rỗng.
+      parameters:
+        - $ref: '#/components/parameters/MapId'
+        - name: limit
+          in: query
+          description: Số người tối đa trả về
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Bảng xếp hạng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leaderboard'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/MapNotFound'
+
+  /maps/{mapId}/leaderboard/me:
+    get:
+      tags: [Maps]
+      operationId: getMyRank
+      summary: Xem hạng của tôi ở map (US-09)
+      description: Chưa thắng map này lần nào thì vẫn trả 200, cả ba trường là `null`.
+      parameters:
+        - $ref: '#/components/parameters/MapId'
+      responses:
+        '200':
+          description: Hạng của tôi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRank'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/MapNotFound'
+
+  /game-sessions:
+    post:
+      tags: [Game sessions]
+      operationId: startGameSession
+      summary: Bắt đầu một ván (US-05)
+      description: Server tạo ván ở trạng thái `IN_PROGRESS` và ghi giờ bắt đầu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartGameSessionRequest'
+      responses:
+        '201':
+          description: Đã tạo ván
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartedGameSession'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Map chưa mở khóa (BR-03)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: Map này chưa được mở khóa
+                code: MAP_LOCKED
+        '404':
+          $ref: '#/components/responses/MapNotFound'
+
+  /game-sessions/{id}/result:
+    put:
+      tags: [Game sessions]
+      operationId: submitGameResult
+      summary: Nộp kết quả của ván (US-06)
+      description: |
+        Client chỉ gửi dữ liệu thô, server tự tính điểm (BR-10, BR-11).
+
+        Gửi lại kết quả của ván đã xong thì trả 200 kèm kết quả đã lưu lần đầu,
+        kể cả khi số liệu lần sau khác đi. Không ghi thêm gì (BR-05).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Mã ván, nhận được khi bắt đầu ván
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitResultRequest'
+      responses:
+        '200':
+          description: Kết quả đã lưu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinishedGameSession'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Ván của người khác (BR-06)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: Đây không phải ván chơi của bạn
+                code: NOT_SESSION_OWNER
+        '404':
+          description: Ván không tồn tại
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: Không tìm thấy ván chơi
+                code: SESSION_NOT_FOUND
+        '422':
+          description: Kết quả vô lý (BR-14). `detail` nói rõ lý do
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Unprocessable Content
+                status: 422
+                detail: Ván thắng nhưng số gạch phá ít hơn số gạch của map
+                code: INVALID_RESULT
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    MapId:
+      name: mapId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  # Lỗi dùng chung ở nhiều endpoint
+  responses:
+    ValidationFailed:
+      description: Request sai dạng
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: Dữ liệu gửi lên không hợp lệ
+            code: VALIDATION_FAILED
+            errors:
+              - field: mapId
+                message: không được để trống
+    Unauthenticated:
+      description: Chưa đăng nhập, token sai hoặc hết hạn
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Bạn cần đăng nhập
+            code: UNAUTHENTICATED
+    MapNotFound:
+      description: Map không tồn tại
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Không tìm thấy map
+            code: MAP_NOT_FOUND
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [username, password, nickname]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 20
+          example: duongbodoi
+        password:
+          type: string
+          format: password
+          minLength: 1
+          example: 123456a
+        nickname:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: duongtinhnghich
+
+    UserSummary:
+      type: object
+      description: Thông tin người chơi, không có mật khẩu
+      required: [id, username, nickname]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        username:
+          type: string
+          example: duongbodoi
+        nickname:
+          type: string
+          example: duongtinhnghich
+
+    UserProfile:
+      type: object
+      required: [id, username, nickname, mapsWon, totalMaps]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        username:
+          type: string
+          example: duongbodoi
+        nickname:
+          type: string
+          example: duongtinhnghich
+        mapsWon:
+          type: integer
+          example: 2
+          description: Số map đã thắng ít nhất một lần
+        totalMaps:
+          type: integer
+          example: 5
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          example: duongbodoi
+        password:
+          type: string
+          format: password
+          minLength: 1
+          example: 123456a
+
+    TokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          example: 3600
+          description: Số giây còn hiệu lực
+
+    StartGameSessionRequest:
+      type: object
+      required: [mapId]
+      properties:
+        mapId:
+          type: integer
+          format: int64
+          example: 1
+
+    StartedGameSession:
+      type: object
+      required: [id, map, status, startedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 123
+        map:
+          $ref: '#/components/schemas/MapSummary'
+        status:
+          type: string
+          enum: [IN_PROGRESS]
+        startedAt:
+          type: string
+          format: date-time
+          example: '2026-12-24T08:02:00Z'
+
+    SubmitResultRequest:
+      type: object
+      required: [outcome, bricksDestroyed, livesLeft, durationSeconds]
+      properties:
+        outcome:
+          type: string
+          enum: [WON, LOST]
+          example: WON
+        bricksDestroyed:
+          type: integer
+          minimum: 0
+          example: 50
+        livesLeft:
+          type: integer
+          minimum: 0
+          maximum: 3
+          example: 2
+        durationSeconds:
+          type: integer
+          minimum: 0
+          description: Không tính lúc tạm dừng
+          example: 95
+
+    FinishedGameSession:
+      type: object
+      required: [id, map, status, score, bricksDestroyed, livesLeft, durationSeconds, startedAt, finishedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 123
+        map:
+          $ref: '#/components/schemas/MapSummary'
+        status:
+          type: string
+          enum: [WON, LOST]
+          example: WON
+        score:
+          type: integer
+          example: 870
+        bricksDestroyed:
+          type: integer
+          example: 50
+        livesLeft:
+          type: integer
+          example: 2
+        durationSeconds:
+          type: integer
+          example: 95
+        startedAt:
+          type: string
+          format: date-time
+          example: '2026-12-24T08:02:00Z'
+        finishedAt:
+          type: string
+          format: date-time
+          example: '2026-12-24T08:03:40Z'
+
+    GameSessionSummary:
+      type: object
+      description: Một dòng trong lịch sử ván chơi
+      required: [id, map, status, score, finishedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 123
+        map:
+          $ref: '#/components/schemas/MapSummary'
+        status:
+          type: string
+          enum: [WON, LOST]
+          example: WON
+        score:
+          type: integer
+          example: 870
+        finishedAt:
+          type: string
+          format: date-time
+          example: '2026-12-24T08:03:40Z'
+
+    GameSessionPage:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameSessionSummary'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    Pagination:
+      type: object
+      required: [page, size, totalItems, totalPages]
+      properties:
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        totalItems:
+          type: integer
+          format: int64
+          example: 1
+        totalPages:
+          type: integer
+          example: 1
+
+    GameMap:
+      type: object
+      required: [id, name, level, unlocked]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Map 1
+        level:
+          type: integer
+          example: 1
+        unlocked:
+          type: boolean
+          example: true
+
+    Leaderboard:
+      type: object
+      required: [map, entries]
+      properties:
+        map:
+          $ref: '#/components/schemas/MapSummary'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, nickname, score, achievedAt]
+      properties:
+        rank:
+          type: integer
+          example: 1
+        nickname:
+          type: string
+          example: duongtinhnghich
+        score:
+          type: integer
+          example: 870
+        achievedAt:
+          type: string
+          format: date-time
+          example: '2026-12-24T08:03:40Z'
+
+    MyRank:
+      type: object
+      required: [rank, score, achievedAt]
+      properties:
+        rank:
+          type: integer
+          nullable: true
+          example: 57
+        score:
+          type: integer
+          nullable: true
+          example: 640
+        achievedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-12-24T08:03:40Z'
+
+    MapSummary:
+      type: object
+      description: Thông tin rút gọn của map, nhúng vào các response khác
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Map 1
+
+    Problem:
+      type: object
+      description: Định dạng lỗi chung
+      required: [title, status, code]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: Mã lỗi để client xử lý, ví dụ `MAP_LOCKED`
+        errors:
+          type: array
+          description: Chỉ có khi lỗi nằm ở từng trường
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
