@@ -1,0 +1,27 @@
+# File build
+out/
+target/
+build/
+*.class
+
+# IntelliJ
+.idea/
+*.iml
+
+# Log, file tạm
+*.log
+*.tmp
+
+# Cấu hình chứa mật khẩu
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+
+# Dữ liệu tài khoản của game
+Arkanoid/src/engine/User/users.txt
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
