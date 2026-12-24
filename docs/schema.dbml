@@ -1,0 +1,39 @@
+Enum session_status {
+  IN_PROGRESS
+  WON
+  LOST
+}
+
+Table users {
+  id bigint [pk, increment]
+  username varchar(20) [not null, unique]
+  password_hash varchar(255) [not null]
+  nickname varchar(30) [not null]
+}
+
+Table maps {
+  id bigint [pk, increment]
+  name varchar(50) [not null]
+  map_level int [not null, unique, note: 'Thứ tự mở khóa']
+  initial_bricks int [not null, note: 'Số gạch phá được lúc đầu']
+  max_bricks int [not null, note: 'Tính cả gạch mọc thêm']
+  min_duration_seconds int [note: 'NULL = chưa có số liệu, bỏ qua kiểm tra']
+}
+
+Table game_sessions {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id]
+  map_id bigint [not null, ref: > maps.id]
+  status session_status [not null, default: 'IN_PROGRESS']
+  score int [not null, default: 0]
+  started_at timestamptz [not null, note: 'Giờ server']
+  finished_at timestamptz [note: 'Giờ server nhận kết quả']
+  duration_seconds int [note: 'Client gửi, không tính lúc pause']
+  bricks_destroyed int
+  lives_left int
+
+  indexes {
+    user_id
+    (map_id, status)
+  }
+}

@@ -56,6 +56,7 @@ Chỉ có **người chơi**. Map được nạp sẵn vào database bằng scri
 - **BR-13:** Thời gian chơi không tính lúc tạm dừng.
 - **BR-14:** Từ chối kết quả vô lý:
   - số gạch phá vượt mức tối đa của map
+  - ván thắng nhưng số gạch phá ít hơn số gạch ban đầu của map
   - ván thắng nhanh hơn thời gian tối thiểu của map
   - thời gian chơi dài hơn khoảng từ lúc bắt đầu tới lúc nộp do server đo
   - số mạng còn lại nằm ngoài khoảng 0 đến 3
