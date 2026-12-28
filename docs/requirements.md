@@ -66,6 +66,9 @@ Chỉ có **người chơi**. Map được nạp sẵn vào database bằng scri
 - **BR-16:** Mỗi người có tối đa một vị trí trên bảng của mỗi map, lấy điểm cao nhất.
 - **BR-17:** Bằng điểm thì ai đạt trước xếp trên.
 
+### Tài khoản
+- **BR-18:** Username và nickname đều không được trùng với người khác. Bảng xếp hạng chỉ hiện nickname, trùng thì không phân biệt được ai với ai.
+
 ## 6. Yêu cầu phi chức năng
 
 - **NFR-01:** Mật khẩu phải được hash, không bao giờ xuất hiện trong response hay log.
