@@ -26,10 +26,10 @@ public class UserService {
     @Transactional
     public UserSummary register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.username())) {
-            throw new UsernameTakenException(HttpStatus.CONFLICT,"USERNAME_TAKEN","Username is already taken!");
+            throw new UsernameTakenException();
         }
         if (userRepository.existsByNickname(request.nickname())) {
-            throw new NicknameTakenException(HttpStatus.CONFLICT,"NICKNAME_TAKEN","Nickname is already taken!");
+            throw new NicknameTakenException();
         }
 
         User user = new User(
@@ -49,10 +49,10 @@ public class UserService {
         } catch (DataIntegrityViolationException e) {
             String constraint = violatedConstraint(e);
             if (USERNAME_CONSTRAINT.equals(constraint)) {
-                throw new UsernameTakenException(HttpStatus.CONFLICT,"USERNAME_TAKEN","Username is already taken!");
+                throw new UsernameTakenException();
             }
             if (NICKNAME_CONSTRAINT.equals(constraint)) {
-                throw new NicknameTakenException(HttpStatus.CONFLICT,"NICKNAME_TAKEN","Nickname is already taken!");
+                throw new NicknameTakenException();
             }
             throw e;
         }
