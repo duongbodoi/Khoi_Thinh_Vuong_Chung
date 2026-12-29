@@ -52,17 +52,28 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '409':
-          description: Username đã có người dùng
+          description: Username hoặc nickname đã có người dùng (BR-18)
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-              example:
-                type: about:blank
-                title: Conflict
-                status: 409
-                detail: Username này đã được sử dụng
-                code: USERNAME_TAKEN
+              examples:
+                usernameTaken:
+                  summary: Trùng username
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Username này đã được sử dụng
+                    code: USERNAME_TAKEN
+                nicknameTaken:
+                  summary: Trùng nickname
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Nickname này đã được sử dụng
+                    code: NICKNAME_TAKEN
 
   /auth/tokens:
     post:
@@ -408,6 +419,7 @@ components:
           type: string
           format: password
           minLength: 1
+          maxLength: 72
           example: 123456a
         nickname:
           type: string
