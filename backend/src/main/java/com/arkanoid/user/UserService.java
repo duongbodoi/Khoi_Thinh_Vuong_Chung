@@ -4,6 +4,7 @@ import com.arkanoid.user.dto.RegisterRequest;
 import com.arkanoid.user.dto.UserSummary;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,10 +26,10 @@ public class UserService {
     @Transactional
     public UserSummary register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.username())) {
-            throw new UsernameTakenException("Username is already taken!");
+            throw new UsernameTakenException(HttpStatus.CONFLICT,"USERNAME_TAKEN","Username is already taken!");
         }
         if (userRepository.existsByNickname(request.nickname())) {
-            throw new NicknameTakenException("Nickname is already taken!");
+            throw new NicknameTakenException(HttpStatus.CONFLICT,"NICKNAME_TAKEN","Nickname is already taken!");
         }
 
         User user = new User(
@@ -48,10 +49,10 @@ public class UserService {
         } catch (DataIntegrityViolationException e) {
             String constraint = violatedConstraint(e);
             if (USERNAME_CONSTRAINT.equals(constraint)) {
-                throw new UsernameTakenException("Username is already taken!");
+                throw new UsernameTakenException(HttpStatus.CONFLICT,"USERNAME_TAKEN","Username is already taken!");
             }
             if (NICKNAME_CONSTRAINT.equals(constraint)) {
-                throw new NicknameTakenException("Nickname is already taken!");
+                throw new NicknameTakenException(HttpStatus.CONFLICT,"NICKNAME_TAKEN","Nickname is already taken!");
             }
             throw e;
         }
