@@ -1,7 +1,7 @@
 # Requirement: Arkanoid Backend, bản 1
 
 - **Trạng thái:** đã chốt. Còn vài con số cần chơi thử, xem mục 8
-- **Cập nhật:** 23/12/2026
+- **Cập nhật:** 30/12/2026, mở rộng phần đăng nhập
 
 ## 1. Bối cảnh
 
@@ -33,6 +33,9 @@ Chỉ có **người chơi**. Map được nạp sẵn vào database bằng scri
 | US-07 | xem lịch sử các ván đã chơi | theo dõi sự tiến bộ của mình |
 | US-08 | xem top 10 của từng map | so sánh với người khác |
 | US-09 | xem hạng của mình ở từng map | biết mình đứng đâu khi ngoài top 10 |
+| US-10 | được giữ đăng nhập mà không phải nhập lại mật khẩu liên tục | chơi không bị gián đoạn |
+| US-11 | đăng xuất khỏi máy đang dùng | người khác dùng máy không vào được tài khoản của mình |
+| US-12 | đăng xuất khỏi mọi máy | lấy lại quyền kiểm soát khi nghi bị lộ tài khoản |
 
 ## 5. Luật nghiệp vụ
 
@@ -68,6 +71,18 @@ Chỉ có **người chơi**. Map được nạp sẵn vào database bằng scri
 
 ### Tài khoản
 - **BR-18:** Username và nickname đều không được trùng với người khác. Bảng xếp hạng chỉ hiện nickname, trùng thì không phân biệt được ai với ai.
+- **BR-19:** Mật khẩu dài từ 8 đến 72 ký tự.
+
+### Đăng nhập
+- **BR-20:** Mỗi lần đăng nhập tạo một phiên riêng. Một người có thể có nhiều phiên cùng lúc trên nhiều máy.
+- **BR-21:** Đăng nhập xong được cấp access token sống 15 phút và refresh token sống 7 ngày.
+- **BR-22:** Mỗi refresh token chỉ dùng được một lần. Khi dùng, server cấp một cặp token mới, và refresh token mới lại có hạn 7 ngày.
+- **BR-23:** Refresh token đã dùng mà bị gửi lại thì coi là bị lộ: hủy cả phiên đó, phải đăng nhập lại.
+- **BR-24:** Mất mạng đúng lúc đổi token khiến client không nhận được token mới thì phải đăng nhập lại. Chấp nhận bất tiện này để giữ BR-23 đơn giản.
+- **BR-25:** Đăng xuất một máy thì hủy phiên của máy đó, các máy khác không bị ảnh hưởng. Đăng xuất mọi máy thì hủy tất cả phiên của người đó.
+- **BR-26:** Sau khi phiên bị hủy, không đổi được token mới nữa. Access token đã cấp vẫn dùng được cho tới khi hết hạn, tối đa 15 phút.
+- **BR-27:** Sai username hay sai mật khẩu đều trả về cùng một lỗi, không cho biết sai cái nào.
+- **BR-28:** Sai mật khẩu 5 lần trong 15 phút, tính theo cặp username và địa chỉ IP, thì tạm chặn đăng nhập từ cặp đó tới hết 15 phút.
 
 ## 6. Yêu cầu phi chức năng
 
@@ -75,6 +90,8 @@ Chỉ có **người chơi**. Map được nạp sẵn vào database bằng scri
 - **NFR-02:** Dữ liệu sai dạng trả về lỗi 400 với một định dạng lỗi thống nhất.
 - **NFR-03:** Các luật ở mục 5 có test tự động.
 - **NFR-04:** API có tài liệu OpenAPI.
+- **NFR-05:** Refresh token chỉ lưu trong database dưới dạng hash.
+- **NFR-06:** Khóa ký token không nằm trong mã nguồn hay git.
 
 ## 7. Không làm ở bản 1
 
@@ -83,6 +100,7 @@ Chỉ có **người chơi**. Map được nạp sẵn vào database bằng scri
 - Xếp hạng theo tuần, xếp hạng tổng
 - Admin
 - Đổi nickname, đổi mật khẩu, quên mật khẩu
+- Đăng nhập bằng Google hoặc bên thứ ba khác, xác thực hai bước
 - Bạn bè, thách đấu, thành tựu
 - Redis: thêm sau, khi đã đo được hiệu năng của SQL
 

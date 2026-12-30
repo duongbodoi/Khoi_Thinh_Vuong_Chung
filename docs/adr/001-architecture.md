@@ -14,7 +14,7 @@ Làm **một ứng dụng duy nhất (monolith), chia package theo tính năng**
 ```
 com.arkanoid
 ├── user/          tài khoản người chơi
-├── auth/          đăng nhập, token
+├── auth/          phiên đăng nhập, token
 ├── map/           danh sách map
 ├── gamesession/   bắt đầu ván, nộp kết quả, tính điểm, lịch sử
 ├── progress/      ghép map với tiến độ của người chơi
@@ -46,6 +46,7 @@ URL không nhất thiết trùng với tên package. Module được chọn theo
 | Endpoint | Module |
 |---|---|
 | `POST /users` | `user` |
+| `POST /auth/sessions`, `DELETE /auth/sessions`, `DELETE /auth/sessions/current` | `auth` |
 | `POST /auth/tokens` | `auth` |
 | `GET /users/me` | `progress` |
 | `GET /maps` | `progress` |
